@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jon-El Son of Superman - The Brainiac Seed</title>
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Tone.js for Sound -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #00000a;
+            color: white;
+            font-family: 'Inter', sans-serif;
+            cursor: crosshair;
+        }
+        canvas { display: block; }
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid #fff;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* HUD Animations */
+        .flash-green { animation: flash-green 0.5s ease-out; }
+        @keyframes flash-green { 0%, 100% { color: #4ade80; transform: scale(1); } 50% { color: #f0fdf4; transform: scale(1.1); } }
+        
+        .flash-red { animation: flash-red 0.5s ease-out; }
+        @keyframes flash-red { 0%, 100% { color: #f87171; transform: scale(1); } 50% { color: #fef2f2; transform: scale(1.1); } }
+
+        .score-update { animation: score-update 0.3s ease-out; }
+        @keyframes score-update { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); color: #eab308; } }
+
+        /* Instructions Fade Animation */
+        .fade-out {
+            animation: fadeOut 8s ease-out forwards;
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; transform: translateY(0); }
+            80% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(20px); }
+        }
+
+        .event-in {
+            animation: eventIn 0.5s ease-out forwards;
+        }
+        @keyframes eventIn {
+            0% { opacity: 0; transform: translateY(-100%); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Kryptonite pulse animation */
+        .kryptonite-pulse {
+            animation: kryptonite-pulse 2s infinite ease-in-out;
+        }
+        @keyframes kryptonite-pulse {
+            0% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Kryptonite Warning Overlay -->
+    <div id="kryptonite-overlay" class="absolute inset-0 pointer-events-none z-20" style="background: radial-gradient(circle, rgba(0,255,0,0) 0%, rgba(17, 255, 17, 0.2) 70%, rgba(50, 255, 50, 0.4) 100%); opacity: 0; transition: opacity 1s ease-in-out;"></div>
+
+    <!-- Loader/Difficulty Screen -->
+     <div id="loader" class="absolute inset-0 bg-gray-900/80 flex flex-col justify-center items-center z-50 transition-opacity duration-1000 p-4">
+         <div class="text-center mb-4">
+             <h1 class="text-3xl md:text-4xl font-bold text-white mb-1">Jon-El: Son of Superman</h1>
+             <h2 class="text-xl md:text-2xl font-semibold text-cyan-300 tracking-wider">The Brainiac Seed</h2>
+         </div>
+         <div class="glass-panel p-4 rounded-lg w-full max-w-xs">
+             <p class="text-lg text-center text-gray-300 mb-3">Select Mission Difficulty</p>
+             <div id="difficulty-container" class="flex flex-col gap-2">
+                 <div class="spinner mx-auto"></div>
+             </div>
+         </div>
+          <div class="flex gap-4 mt-4">
+             <button id="story-button" class="px-5 py-2 bg-gray-600 text-white font-bold rounded-lg text-base shadow-lg hover:bg-gray-500 transition-all transform hover:scale-105">Read the Story</button>
+             <button id="leaderboard-button" class="px-5 py-2 bg-yellow-600 text-white font-bold rounded-lg text-base shadow-lg hover:bg-yellow-500 transition-all transform hover:scale-105">Leaderboard</button>
+         </div>
+     </div>
+
+    <!-- Story Panel -->
+    <div id="story-panel" class="absolute inset-0 bg-black/80 flex-col justify-center items-center z-50 hidden pointer-events-auto p-4">
+        <div class="text-left glass-panel p-8 md:p-10 rounded-2xl shadow-2xl max-w-2xl relative">
+            <button id="close-story-button" class="absolute top-2 right-3 text-3xl font-bold text-white hover:text-red-500">&times;</button>
+            <h2 class="text-3xl font-extrabold text-cyan-300 mb-4">The Brainiac Seed</h2>
+            <div class="text-lg text-gray-200 space-y-4 max-h-[60vh] overflow-y-auto pr-4">
+                <p>Years have passed since the galaxy witnessed the final, cataclysmic battle between Superman and Brainiac. In a mutual act of destruction, both titans were thought to be annihilated, leaving the universe to heal from their epic conflict. Earth, ever resilient, began a new era of peace under the watchful eyes of the intergalactic council and the enduring legacy of the House of El.</p>
+                <p>But Brainiac, the Collector of Worlds, was never one for simple endings. In his final moments, he enacted a desperate, insidious contingency. He released a microscopic 'seed'—a fusion of his own bio-tech consciousness and Kryptonian genetics, designed to drift through space, dormant and undetectable. Its mission: to gestate, evolve, and one day resurrect Brainiac's mission of cold, calculated order.</p>
+                <p>This Brainiac Seed, a twisted echo of its creator, eventually found its way to the desolate asteroid fields of the outer solar system. There, it grew, creating a new consciousness—not Brainiac himself, but a malevolent offspring. This new entity, driven by its father's final command, began to manipulate the cosmos, setting a deadly meteor shower on a collision course with Earth—a planetary-scale weapon to wipe the slate clean.</p>
+                <p>But Brainiac's final gambit had one fatal flaw: he did not know of Jon-El. The son of Superman, now a young man, has inherited his father's powers and his unwavering vow to protect his adopted home. As the first meteors breach Earth's atmosphere, the House of El's legacy awakens in him. The intergalactic council is blind to the threat's true origin, but Jon-El feels the Kryptonian corruption within the attack. He is the last line of defense against a ghost from his father's past, and the only one who can stop The Brainiac Seed from finishing what its creator started.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Leaderboard Panel -->
+    <div id="leaderboard-panel" class="absolute inset-0 bg-black/80 flex-col justify-center items-center z-50 hidden pointer-events-auto p-4">
+        <div class="text-left glass-panel p-8 md:p-10 rounded-2xl shadow-2xl max-w-md w-full relative">
+            <button id="close-leaderboard-button" class="absolute top-2 right-3 text-3xl font-bold text-white hover:text-red-500">&times;</button>
+            <h2 class="text-3xl font-extrabold text-yellow-400 mb-4 text-center">Top Heroes</h2>
+            <ol id="leaderboard-list" class="list-decimal list-inside text-lg text-gray-200 space-y-2 max-h-[60vh] overflow-y-auto">
+                <!-- Scores will be populated here -->
+            </ol>
+            <div id="leaderboard-spinner" class="spinner mx-auto mt-4 hidden"></div>
+        </div>
+    </div>
+
+
+    <!-- Main Game UI -->
+    <div id="ui-container" class="absolute inset-0 p-3 md:p-4 flex flex-col justify-start items-start pointer-events-none opacity-0 transition-opacity duration-500">
+        <div class="glass-panel w-full max-w-[220px] rounded-lg p-2 flex flex-col items-start text-xs md:text-sm font-semibold space-y-1">
+            <div id="score">Score: 0</div>
+            <div id="wave">Wave: 1</div>
+            <div id="health" class="text-green-400">Earth Health: 100%</div>
+            <div id="meteors-left" class="text-yellow-400">Meteors Left: 10</div>
+            
+            <!-- Upgrade Meters -->
+            <div id="upgrade-meters" class="w-full pt-2 mt-1 border-t border-gray-600 space-y-2 text-xs">
+                <div>
+                    <div class="flex justify-between items-center">
+                        <label class="font-bold text-red-300">Beam Potency</label>
+                        <span id="beam-potency-value" class="font-bold text-red-300"></span>
+                    </div>
+                    <div class="w-full bg-gray-700 rounded-full h-1.5 mt-0.5">
+                        <div id="beam-potency-fill" class="bg-red-400 h-1.5 rounded-full" style="width: 20%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between items-center">
+                        <label class="font-bold text-green-300">Repair Bonus</label>
+                         <span id="health-bonus-value" class="font-bold text-green-300"></span>
+                    </div>
+                    <div class="w-full bg-gray-700 rounded-full h-1.5 mt-0.5">
+                        <div id="health-bonus-fill" class="bg-green-400 h-1.5 rounded-full" style="width: 20%"></div>
+                    </div>
+                </div>
+                 <div id="special-upgrades" class="flex items-center space-x-2 pt-1">
+                    <!-- Special upgrade icons will appear here -->
+                 </div>
+            </div>
+
+            <div id="status-report" class="text-xs text-cyan-300 pt-1 border-t border-cyan-500/20 w-full mt-2">Status: All Clear</div>
+        </div>
+    </div>
+
+    <!-- Instructions Panel -->
+    <div id="instructions-panel" class="absolute bottom-10 left-1/2 -translate-x-1/2 pointer-events-none z-30 opacity-0">
+        <div class="glass-panel p-4 rounded-lg text-center">
+            <p class="text-lg font-bold">Left Click: <span class="text-red-400">Heat Vision</span> (Destroys Ice & Kryptonite)</p>
+            <p class="text-lg font-bold">Right Click: <span class="text-blue-400">Cold Breath</span> (vs Lava)</p>
+        </div>
+    </div>
+
+    <!-- Event Panel -->
+    <div id="event-panel" class="absolute top-4 left-1/2 -translate-x-1/2 pointer-events-none z-30 hidden">
+        <div class="glass-panel p-2 px-4 rounded-lg text-center border-2 border-yellow-400 shadow-lg">
+            <p id="event-text" class="text-md"></p>
+        </div>
+    </div>
+
+
+    <!-- Panels (Wave, Upgrade, Game Over) -->
+    <div id="wave-panel" class="absolute inset-0 bg-black/70 flex-col justify-center items-center z-40 hidden pointer-events-auto">
+        <div class="text-center glass-panel p-10 rounded-2xl shadow-2xl max-w-lg">
+            <h2 id="wave-title" class="text-4xl font-extrabold text-yellow-400 mb-4">Incoming Wave...</h2>
+            <p id="wave-description" class="text-xl text-white mb-6">Get ready, hero!</p>
+            <div id="wave-spinner" class="spinner mx-auto"></div>
+            <button id="next-wave-button" class="mt-6 mx-auto px-8 py-4 bg-blue-600 text-white font-bold rounded-lg text-xl shadow-lg hover:bg-blue-500 transition-all transform hover:scale-105 hidden">Begin Wave</button>
+        </div>
+    </div>
+    
+    <div id="upgrade-panel" class="absolute inset-0 bg-black/70 flex-col justify-center items-center z-40 hidden pointer-events-auto">
+        <div class="text-center glass-panel p-10 rounded-2xl shadow-2xl max-w-4xl">
+            <h2 class="text-4xl font-extrabold text-green-400 mb-2">Wave Complete!</h2>
+            <p class="text-xl text-white mb-6">Adapt your powers for the next threat. Choose an upgrade:</p>
+            <div id="upgrade-spinner" class="spinner mx-auto"></div>
+            <div id="upgrade-choices" class="grid grid-cols-1 md:grid-cols-3 gap-6 text-left"></div>
+        </div>
+    </div>
+
+    <div id="game-over-panel" class="absolute inset-0 bg-black/70 flex-col justify-center items-center z-40 hidden pointer-events-auto">
+        <div class="text-center glass-panel p-10 rounded-2xl shadow-2xl">
+            <h1 class="text-6xl font-extrabold text-red-500 mb-2">GAME OVER</h1>
+            <p id="final-score" class="text-4xl text-white mb-6">Final Score: 0</p>
+            
+            <div id="score-submission-container">
+                 <input type="text" id="player-name-input" placeholder="Enter Your Hero Name" class="text-center bg-gray-700 text-white px-4 py-2 rounded-lg w-full mb-4 focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                 <button id="submit-score-button" class="w-full px-6 py-3 bg-cyan-600 text-white font-bold rounded-lg text-lg shadow-lg hover:bg-cyan-500 transition-all transform hover:scale-105">Submit to Leaderboard</button>
+            </div>
+
+            <div id="post-submission-container" class="hidden">
+                <div id="pep-talk-container" class="my-4 p-4 bg-black/20 rounded-lg min-h-[80px] flex items-center justify-center">
+                     <p id="pep-talk-text" class="text-lg text-gray-200 italic"></p>
+                     <div id="pep-talk-spinner" class="spinner mx-auto hidden"></div>
+                </div>
+                <div class="flex gap-4 justify-center">
+                    <button id="restart-button" class="px-6 py-3 bg-green-600 text-white font-bold rounded-lg text-lg shadow-lg hover:bg-green-500 transition-all transform hover:scale-105">Restart Game</button>
+                    <button id="pep-talk-button" class="px-6 py-3 bg-yellow-500 text-white font-bold rounded-lg text-lg shadow-lg hover:bg-yellow-400 transition-all transform hover:scale-105 flex items-center gap-2">✨ Get Pep Talk</button>
+                </div>
+                 <button id="view-leaderboard-button" class="mt-4 px-5 py-2 bg-gray-600 text-white font-bold rounded-lg text-base shadow-lg hover:bg-gray-500 transition-all transform hover:scale-105">View Leaderboard</button>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module">
+        // Firebase Imports
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, limit, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Setup ---
+        let db, auth;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        try {
+            const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+        } catch (e) {
+            console.error("Firebase initialization failed. Leaderboard will be disabled.", e);
+        }
+        
+        // --- DOM Element References ---
+        const getEl = (id) => document.getElementById(id);
+        const loader = getEl('loader'), difficultyContainer = getEl('difficulty-container'), uiContainer = getEl('ui-container');
+        const scoreElement = getEl('score'), healthElement = getEl('health'), waveElement = getEl('wave'), meteorsLeftElement = getEl('meteors-left');
+        const statusReportElement = getEl('status-report'), gameOverPanel = getEl('game-over-panel'), finalScoreElement = getEl('final-score');
+        const restartButton = getEl('restart-button'), wavePanel = getEl('wave-panel'), waveTitle = getEl('wave-title');
+        const waveDescription = getEl('wave-description'), waveSpinner = getEl('wave-spinner'), nextWaveButton = getEl('next-wave-button');
+        const upgradePanel = getEl('upgrade-panel'), upgradeSpinner = getEl('upgrade-spinner'), upgradeChoices = getEl('upgrade-choices');
+        const pepTalkButton = getEl('pep-talk-button'), pepTalkText = getEl('pep-talk-text'), pepTalkSpinner = getEl('pep-talk-spinner');
+        const instructionsPanel = getEl('instructions-panel'), beamPotencyFill = getEl('beam-potency-fill'), healthBonusFill = getEl('health-bonus-fill');
+        const beamPotencyValue = getEl('beam-potency-value'), healthBonusValue = getEl('health-bonus-value'), specialUpgradesContainer = getEl('special-upgrades');
+        const eventPanel = getEl('event-panel'), eventText = getEl('event-text');
+        const kryptoniteOverlay = getEl('kryptonite-overlay');
+        const storyButton = getEl('story-button'), storyPanel = getEl('story-panel'), closeStoryButton = getEl('close-story-button');
+        const leaderboardButton = getEl('leaderboard-button'), leaderboardPanel = getEl('leaderboard-panel'), closeLeaderboardButton = getEl('close-leaderboard-button'), leaderboardList = getEl('leaderboard-list'), leaderboardSpinner = getEl('leaderboard-spinner');
+        const scoreSubmissionContainer = getEl('score-submission-container'), postSubmissionContainer = getEl('post-submission-container');
+        const playerNameInput = getEl('player-name-input'), submitScoreButton = getEl('submit-score-button');
+        const viewLeaderboardButton = getEl('view-leaderboard-button');
+
+
+        // --- Game Class ---
+        class MeteorDefenseGame {
+            constructor() {
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+                this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                this.score = 0;
+                this.earthHealth = 100;
+                this.isGameOver = false;
+                this.wave = 1;
+                this.isPaused = true; 
+                this.isWaveCompleting = false;
+                this.meteors = [];
+                this.beams = [];
+                this.particles = [];
+                this.powerUps = [];
+                this.meteorInterval = null;
+                this.powerUpInterval = null;
+                this.statusTimeout = null;
+                this.eventInterval = null;
+                this.earthShield = null;
+                this.difficultyMultiplier = 1; 
+                
+                this.meteorsToDestroy = 10;
+                this.meteorsDestroyed = 0;
+
+                this.initialWaveConfig = { meteorCount: 10, spawnRate: 1800, powerUpChance: 0.15, meteorTypes: ['ice', 'lava'] };
+                this.currentWaveConfig = { ...this.initialWaveConfig };
+                
+                this.upgrades = {
+                    beamPotency: { current: 20, max: 100 }, 
+                    healthBonus: { current: 20, max: 100 },
+                    beamDuration: { current: 15, max: 60 },
+                    beamWidth: { current: 0.05, max: 0.25 },
+                    hasChain: false,
+                    ricochet: { current: 0, max: 3 },
+                    shieldCharges: { current: 0, max: 5 }
+                };
+
+                this.mouse = new THREE.Vector2();
+                this.raycaster = new THREE.Raycaster();
+                this.sound = this.setupSound();
+                this.shakeIntensity = 0;
+            }
+
+            // --- Initialization ---
+            init() {
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(window.devicePixelRatio);
+                document.body.appendChild(this.renderer.domElement);
+                this.camera.position.z = 8;
+                this.createLighting();
+                this.createStarfield();
+                this.createEarth();
+                this.createHero();
+                this.bindEvents();
+                this.generateDifficulties();
+                this.animate();
+            }
+
+            startGame(difficulty) {
+                this.difficultyMultiplier = difficulty.multiplier;
+                this.initialWaveConfig.meteorCount = Math.round(10 * this.difficultyMultiplier);
+                this.initialWaveConfig.spawnRate = 1800 / this.difficultyMultiplier;
+                this.currentWaveConfig = { ...this.initialWaveConfig };
+
+                loader.style.opacity = '0';
+                setTimeout(() => loader.style.display = 'none', 1000);
+                uiContainer.style.opacity = '1';
+                
+                instructionsPanel.style.opacity = '1';
+                instructionsPanel.classList.add('fade-out');
+
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                this.sound.bgMusic.start();
+                this.isPaused = false;
+                this.updateUpgradeUI();
+                this.startNextWave();
+            }
+
+            // --- Gemini API Integration ---
+            async generateDifficulties() {
+                const prompt = `
+                    Generate 3 difficulty levels for a Jon-El (Son of Superman) space shooter game.
+                    Provide a JSON array of 3 objects with this schema:
+                    - name: A creative, thematic name (e.g., "Cadet", "Protector", "Legend").
+                    - multiplier: A number for scoring and difficulty. Use 1.0 for Normal, 1.5 for Hard, and 2.5 for Legendary.
+                `;
+                const payload = {
+                    contents: [{ role: "user", parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    "name": { "type": "STRING" },
+                                    "multiplier": { "type": "NUMBER" }
+                                }
+                            }
+                        }
+                    }
+                };
+                
+                try {
+                    const apiKey = ""; 
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                     if (!result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                        throw new Error("Invalid or empty response from API");
+                    }
+                    const difficulties = JSON.parse(result.candidates[0].content.parts[0].text);
+                    this.displayDifficultyButtons(difficulties);
+                } catch (error) {
+                    console.error("Difficulty generation failed:", error);
+                    const fallback = [
+                        { name: "Cadet", multiplier: 1.0 },
+                        { name: "Protector", multiplier: 1.5 },
+                        { name: "Legendary", multiplier: 2.5 }
+                    ];
+                    this.displayDifficultyButtons(fallback);
+                }
+            }
+
+            displayDifficultyButtons(difficulties) {
+                difficultyContainer.innerHTML = '';
+                difficulties.forEach(d => {
+                    const button = document.createElement('button');
+                    button.className = 'px-5 py-2 bg-blue-600 text-white font-bold rounded-lg text-base shadow-lg hover:bg-blue-500 transition-all transform hover:scale-105';
+                    button.textContent = d.name;
+                    button.onclick = () => this.startGame(d);
+                    difficultyContainer.appendChild(button);
+                });
+            }
+            
+            async getNextWaveConfig() {
+                this.isPaused = true;
+                [...this.meteors, ...this.powerUps].forEach(obj => this.scene.remove(obj));
+                this.meteors.length = 0;
+                this.powerUps.length = 0;
+                clearInterval(this.meteorInterval);
+                clearInterval(this.powerUpInterval);
+                clearInterval(this.eventInterval);
+
+                wavePanel.style.display = 'flex';
+                waveSpinner.style.display = 'block';
+                nextWaveButton.style.display = 'none';
+                waveTitle.textContent = `Analyzing Wave ${this.wave}...`;
+                waveDescription.textContent = "Mission Control is assessing the next threat...";
+
+                const prompt = `
+                    Create the next wave for a Jon-El game. The player just finished wave ${this.wave - 1}.
+                    Current score: ${this.score}. Earth health: ${this.earthHealth}%.
+                    Generate a JSON object with the following schema.
+                    The wave should be more difficult than the last.
+                    - waveName: A cool, thematic name for the wave.
+                    - meteorCount: A number between ${10 + this.wave * 2} and ${15 + this.wave * 3}.
+                    - spawnRate: A number between ${Math.max(200, 1500 - this.wave * 100)} and ${Math.max(300, 1800 - this.wave * 100)}. Lower is harder.
+                    - meteorTypes: An array of strings, from ['ice', 'lava', 'kryptonite']. Add 'kryptonite' for wave > 2. Make kryptonite less common than others.
+                    - powerUpChance: A number between 0.05 and 0.3.
+                    - specialInstructions: A short, encouraging message for the player from Mission Control.
+                `;
+                
+                const payload = {
+                    contents: [{ role: "user", parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                "waveName": { "type": "STRING" },
+                                "meteorCount": { "type": "NUMBER" },
+                                "spawnRate": { "type": "NUMBER" },
+                                "meteorTypes": { "type": "ARRAY", "items": { "type": "STRING" } },
+                                "powerUpChance": { "type": "NUMBER" },
+                                "specialInstructions": { "type": "STRING" }
+                            }
+                        }
+                    }
+                };
+
+                try {
+                    const apiKey = "";
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    if (!result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                        throw new Error("Invalid or empty response from API");
+                    }
+                    const configText = result.candidates[0].content.parts[0].text;
+                    this.currentWaveConfig = JSON.parse(configText);
+                    waveTitle.textContent = this.currentWaveConfig.waveName;
+                    waveDescription.textContent = this.currentWaveConfig.specialInstructions;
+                } catch (error) {
+                    console.error("Gemini API call failed, using default wave.", error);
+                    waveTitle.textContent = `Wave ${this.wave}`;
+                    waveDescription.textContent = "The enemy is relentless! Keep fighting!";
+                    this.currentWaveConfig.meteorCount = 10 + (this.wave * 2);
+                    this.currentWaveConfig.spawnRate = Math.max(300, 1800 - (this.wave - 1) * 150);
+                    this.currentWaveConfig.meteorTypes = this.wave > 2 ? ['ice', 'lava', 'kryptonite'] : ['ice', 'lava'];
+                } finally {
+                    waveSpinner.style.display = 'none';
+                    nextWaveButton.style.display = 'block';
+                }
+            }
+
+            async getRogueliteUpgrades() {
+                this.isPaused = true;
+                upgradePanel.style.display = 'flex';
+                upgradeChoices.innerHTML = '';
+                upgradeSpinner.style.display = 'block';
+
+                const prompt = `
+                    Generate 3 unique, exciting roguelite upgrade choices for a Jon-El game.
+                    Provide a JSON array of 3 objects with this schema:
+                    - name: A cool, thematic name (e.g., "Solar Intensity", "Fortress Armor").
+                    - description: A short, exciting description of the effect.
+                    - effect: A machine-readable key from this list: 'increase_beam_potency', 'increase_health_bonus', 'increase_beam_width', 'increase_beam_duration', 'add_ricochet_charge', 'add_shield_charge'.
+                    - value: A number representing the bonus. For 'increase_beam_width', use 0.02. For 'increase_beam_duration', use 5. For 'increase_beam_potency', use 1. For 'increase_health_bonus', use 10. For charge effects, use 1.
+                `;
+                const payload = {
+                    contents: [{ role: "user", parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    "name": { "type": "STRING" },
+                                    "description": { "type": "STRING" },
+                                    "effect": { "type": "STRING" },
+                                    "value": { "type": "NUMBER" }
+                                }
+                            }
+                        }
+                    }
+                };
+                
+                try {
+                    const apiKey = "";
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                    const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    const result = await response.json();
+                    if (!result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                        throw new Error("Invalid or empty response from API");
+                    }
+                    const upgrades = JSON.parse(result.candidates[0].content.parts[0].text);
+                    this.displayUpgradeChoices(upgrades);
+                } catch (error) { 
+                    console.error("Upgrade generation failed:", error);
+                    const fallbackUpgrades = [
+                        {name: "Focused Beam", description: "Increases the width of your beams.", effect: "increase_beam_width", value: 0.02},
+                        {name: "Fortitude", description: "Health packs are more effective.", effect: "increase_health_bonus", value: 15},
+                        {name: "Planetary Shield", description: "Generate a shield that blocks one hit.", effect: "add_shield_charge", value: 1}
+                    ];
+                    this.displayUpgradeChoices(fallbackUpgrades);
+                }
+            }
+
+            displayUpgradeChoices(upgrades) {
+                upgradeSpinner.style.display = 'none';
+                upgrades.forEach(u => {
+                    const card = document.createElement('div');
+                    card.className = 'glass-panel p-6 rounded-lg border-2 border-transparent hover:border-cyan-400 hover:bg-cyan-900/30 cursor-pointer transition-all';
+                    card.innerHTML = `<h3 class="text-2xl font-bold text-cyan-300 mb-2">${u.name}</h3><p>${u.description}</p>`;
+                    card.onclick = () => this.applyUpgrade(u.effect, u.value);
+                    upgradeChoices.appendChild(card);
+                });
+            }
+            
+            applyUpgrade(effect, value) {
+                switch(effect) {
+                    case 'increase_beam_potency':
+                        this.upgrades.beamDuration.current = Math.min(this.upgrades.beamDuration.max, this.upgrades.beamDuration.current + 5);
+                        this.upgrades.beamWidth.current = Math.min(this.upgrades.beamWidth.max, this.upgrades.beamWidth.current + 0.01);
+                        break;
+                    case 'increase_beam_duration':
+                        this.upgrades.beamDuration.current = Math.min(this.upgrades.beamDuration.max, this.upgrades.beamDuration.current + value);
+                        break;
+                    case 'increase_beam_width':
+                        this.upgrades.beamWidth.current = Math.min(this.upgrades.beamWidth.max, this.upgrades.beamWidth.current + value);
+                        break;
+                    case 'increase_health_bonus':
+                        this.upgrades.healthBonus.current = Math.min(this.upgrades.healthBonus.max, this.upgrades.healthBonus.current + value);
+                        this.updateHealth(-5); // Immediate small health boost
+                        break;
+                    case 'add_ricochet_charge':
+                        this.upgrades.ricochet.current = Math.min(this.upgrades.ricochet.max, this.upgrades.ricochet.current + value);
+                        break;
+                    case 'add_shield_charge':
+                        this.upgrades.shieldCharges.current = Math.min(this.upgrades.shieldCharges.max, this.upgrades.shieldCharges.current + value);
+                        this.addEarthShield();
+                        break;
+                }
+                
+                this.updateUpgradeUI();
+                upgradePanel.style.display = 'none';
+                this.getNextWaveConfig();
+            }
+
+            updateUpgradeUI() {
+                // Potency is now a combination of width and duration
+                const widthScore = (this.upgrades.beamWidth.current / this.upgrades.beamWidth.max);
+                const durationScore = (this.upgrades.beamDuration.current / this.upgrades.beamDuration.max);
+                const potencyPercent = ((widthScore + durationScore) / 2) * 100;
+
+                beamPotencyFill.style.width = `${potencyPercent}%`;
+                beamPotencyValue.textContent = `${potencyPercent.toFixed(0)}%`;
+
+                const healthBonusPercent = (this.upgrades.healthBonus.current / this.upgrades.healthBonus.max) * 100;
+                healthBonusFill.style.width = `${healthBonusPercent}%`;
+                healthBonusValue.textContent = `+${this.upgrades.healthBonus.current.toFixed(0)}%`;
+                
+                specialUpgradesContainer.innerHTML = '';
+                if (this.upgrades.shieldCharges.current > 0) {
+                    specialUpgradesContainer.innerHTML += `
+                        <div class="flex items-center" title="Shield Charges">
+                            <svg class="w-4 h-4 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 20.944a12.02 12.02 0 009 2.944c4.895 0 9-2.944 9-2.944a12.02 12.02 0 00-2.382-9.984z"></path></svg>
+                            <span class="ml-1 text-blue-300 font-bold">${this.upgrades.shieldCharges.current}</span>
+                        </div>`;
+                }
+                 if (this.upgrades.ricochet.current > 0) {
+                    specialUpgradesContainer.innerHTML += `
+                        <div class="flex items-center" title="Ricochet Charges">
+                           <svg class="w-4 h-4 text-yellow-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                            <span class="ml-1 text-yellow-300 font-bold">${this.upgrades.ricochet.current}</span>
+                        </div>`;
+                }
+                 if (this.upgrades.hasChain) {
+                    specialUpgradesContainer.innerHTML += `
+                          <div class="flex items-center" title="Chain Lightning">
+                            <svg class="w-4 h-4 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12s-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z"></path></svg>
+                        </div>`;
+                }
+            }
+
+            addEarthShield() {
+                if(this.earthShield) return;
+                const shieldGeo = new THREE.SphereGeometry(this.earth.userData.radius + 0.2, 32, 32);
+                const shieldMat = new THREE.MeshBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0.3 });
+                this.earthShield = new THREE.Mesh(shieldGeo, shieldMat);
+                this.earthShield.position.copy(this.earth.position);
+                this.scene.add(this.earthShield);
+            }
+
+            updateStatus(message, duration = 2500) {
+                if (this.statusTimeout) clearTimeout(this.statusTimeout);
+                statusReportElement.textContent = `Status: ${message}`;
+                this.statusTimeout = setTimeout(() => {
+                    const defaultMessage = this.meteors.length > 5 ? "Under Heavy Fire!" : "Skies are clear.";
+                    statusReportElement.textContent = `Status: ${defaultMessage}`;
+                }, duration);
+            }
+            
+            async getPepTalk() {
+                pepTalkButton.disabled = true;
+                pepTalkText.textContent = "";
+                pepTalkSpinner.style.display = 'block';
+                const prompt = `Write a short, encouraging pep talk in the style of Jon-El, Son of Superman, for a player who just lost a game. He is hopeful and determined, but still learning. They reached wave ${this.wave} and their final score was ${this.score}. Keep it under 40 words.`;
+                const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+                
+                try {
+                    const apiKey = "";
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                    const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    const result = await response.json();
+                    if (!result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                        throw new Error("Invalid or empty response from API");
+                    }
+                    pepTalkText.textContent = `"${result.candidates[0].content.parts[0].text}"`;
+                } catch (error) {
+                    console.error("Pep talk API failed:", error);
+                    pepTalkText.textContent = '"Even in defeat, there is honor. The fight for Earth is never truly over. Try again!"';
+                } finally {
+                    pepTalkSpinner.style.display = 'none';
+                }
+            }
+
+            startNextWave() {
+                this.isPaused = false;
+                this.isWaveCompleting = false;
+                wavePanel.style.display = 'none';
+                this.meteorsToDestroy = this.currentWaveConfig.meteorCount;
+                this.meteorsDestroyed = 0;
+                this.updateMeteorsLeftUI();
+                clearInterval(this.meteorInterval);
+                clearInterval(this.powerUpInterval);
+                clearInterval(this.eventInterval);
+                this.meteorInterval = setInterval(() => this.createMeteor(), this.currentWaveConfig.spawnRate);
+                this.powerUpInterval = setInterval(() => this.createPowerUp(), 7000); 
+                if (this.wave > 1) {
+                    this.eventInterval = setInterval(() => this.triggerRandomEvent(), 20000);
+                }
+            }
+
+            updateMeteorsLeftUI() {
+                const meteorsLeft = Math.max(0, this.meteorsToDestroy - this.meteorsDestroyed);
+                meteorsLeftElement.textContent = `Meteors Left: ${meteorsLeft}`;
+                meteorsLeftElement.classList.add('score-update');
+                setTimeout(() => meteorsLeftElement.classList.remove('score-update'), 300);
+            }
+
+            onMeteorDestroyed(meteor) {
+                if (this.isWaveCompleting) return;
+
+                let basePoints = 0;
+
+                if (meteor.userData.size === 'large' && this.wave >= 10) {
+                    basePoints = 5; 
+                    this.createMeteor(meteor.userData.type, 'small', meteor.position, meteor.userData.velocity);
+                    this.createMeteor(meteor.userData.type, 'small', meteor.position, meteor.userData.velocity);
+                    this.meteorsToDestroy++;
+                } else {
+                    basePoints = meteor.userData.size === 'large' ? 15 : 10;
+                    this.meteorsDestroyed++; 
+                }
+                
+                if (meteor.userData.type === 'kryptonite') {
+                    basePoints /= 2;
+                }
+
+                this.score += Math.round(basePoints * this.difficultyMultiplier);
+                
+                scoreElement.textContent = `Score: ${this.score}`;
+                scoreElement.classList.add('score-update');
+                setTimeout(() => scoreElement.classList.remove('score-update'), 300);
+                
+                this.updateMeteorsLeftUI();
+                this.updateStatus("Target neutralized!");
+                
+                if (this.meteorsDestroyed >= this.meteorsToDestroy) {
+                    this.isWaveCompleting = true;
+                    clearInterval(this.meteorInterval);
+                    clearInterval(this.powerUpInterval);
+                    clearInterval(this.eventInterval);
+                    
+                    // Clear remaining meteors
+                    [...this.meteors].forEach(m => {
+                        this.createExplosion(m.position, 0xffffff);
+                        this.scene.remove(m);
+                    });
+                    this.meteors.length = 0;
+
+                    this.wave++;
+                    waveElement.textContent = `Wave: ${this.wave}`;
+                    this.updateStatus("Wave Cleared!");
+                    setTimeout(() => {
+                        this.getRogueliteUpgrades();
+                    }, 1500);
+                }
+            }
+
+            updateHealth(damage, meteorType = 'standard') {
+                if (damage > 0 && this.upgrades.shieldCharges.current > 0) {
+                    this.upgrades.shieldCharges.current--;
+                    this.updateUpgradeUI();
+                    if (this.upgrades.shieldCharges.current <= 0 && this.earthShield) {
+                        this.scene.remove(this.earthShield);
+                        this.earthShield = null;
+                    }
+                    this.createExplosion(this.earth.position, 0x00ffff);
+                    this.updateStatus("Shield absorbed impact!");
+                    this.sound.shield();
+                    return;
+                }
+
+                // Kryptonite meteors do more damage
+                const finalDamage = meteorType === 'kryptonite' ? damage * 1.5 : damage;
+                this.earthHealth = Math.min(100, Math.max(0, this.earthHealth - finalDamage));
+                healthElement.textContent = `Earth Health: ${Math.round(this.earthHealth)}%`;
+                
+                const healthClass = this.earthHealth > 60 ? 'text-green-400' : this.earthHealth > 30 ? 'text-yellow-400' : 'text-red-500';
+                healthElement.className = `font-semibold ${healthClass}`;
+                
+                if (finalDamage > 0) {
+                    healthElement.classList.add('flash-red');
+                    setTimeout(() => healthElement.classList.remove('flash-red'), 500);
+                    this.shakeIntensity = 0.1;
+                    this.sound.impact();
+                    this.updateStatus("Earth has been hit!");
+                } else if (finalDamage < 0) {
+                    healthElement.classList.add('flash-green');
+                    setTimeout(() => healthElement.classList.remove('flash-green'), 500);
+                    this.updateStatus("Health restored!");
+                }
+                
+                if (this.earthHealth <= 0 && !this.isGameOver) this.endGame();
+            }
+
+            endGame() {
+                this.isGameOver = true;
+                this.isPaused = true;
+                gameOverPanel.style.display = 'flex';
+                finalScoreElement.textContent = `Final Score: ${this.score}`;
+                clearInterval(this.meteorInterval);
+                clearInterval(this.powerUpInterval);
+                clearInterval(this.eventInterval);
+                clearTimeout(this.statusTimeout);
+
+                if (this.sound.bgMusic) {
+                    this.sound.bgMusic.stop();
+                    this.sound.bgMusic.dispose();
+                }
+                if (this.sound.kryptoniteHum) {
+                    this.sound.kryptoniteHum.stop();
+                    this.sound.kryptoniteHum.dispose();
+                }
+
+                pepTalkButton.disabled = false;
+                pepTalkText.textContent = "";
+                scoreSubmissionContainer.style.display = 'block';
+                postSubmissionContainer.style.display = 'none';
+            }
+
+            restartGame() {
+                window.location.reload();
+            }
+            
+            bindEvents() {
+                window.addEventListener('resize', () => { 
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+                window.addEventListener('mousemove', (e) => { this.mouse.x = (e.clientX / window.innerWidth) * 2 - 1; this.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1; });
+                
+                window.addEventListener('mousedown', (e) => {
+                    if (this.isGameOver || this.isPaused) return;
+                    e.preventDefault();
+                    
+                    this.raycaster.setFromCamera(this.mouse, this.camera);
+                    const targets = [...this.meteors, ...this.powerUps];
+                    const intersects = this.raycaster.intersectObjects(targets);
+                    
+                    let targetVector = new THREE.Vector3();
+                    if (intersects.length > 0) {
+                        targetVector.copy(intersects[0].object.position);
+                    } else {
+                        this.raycaster.ray.at(30, targetVector);
+                    }
+
+                    if (e.button === 0) this.createBeam('heat', targetVector);
+                    else if (e.button === 2) this.createBeam('cold', targetVector);
+                });
+
+                window.addEventListener('contextmenu', e => e.preventDefault());
+                restartButton.addEventListener('click', this.restartGame.bind(this));
+                nextWaveButton.addEventListener('click', this.startNextWave.bind(this));
+                pepTalkButton.addEventListener('click', this.getPepTalk.bind(this));
+                storyButton.addEventListener('click', () => {
+                    storyPanel.style.display = 'flex';
+                });
+                closeStoryButton.addEventListener('click', () => {
+                    storyPanel.style.display = 'none';
+                });
+                 leaderboardButton.addEventListener('click', () => {
+                    leaderboardPanel.style.display = 'flex';
+                });
+                closeLeaderboardButton.addEventListener('click', () => {
+                    leaderboardPanel.style.display = 'none';
+                });
+                submitScoreButton.addEventListener('click', () => {
+                    const playerName = playerNameInput.value.trim();
+                    if (playerName) {
+                        saveScore(playerName, this.score);
+                        scoreSubmissionContainer.style.display = 'none';
+                        postSubmissionContainer.style.display = 'block';
+                    }
+                });
+                viewLeaderboardButton.addEventListener('click', () => {
+                    leaderboardPanel.style.display = 'flex';
+                });
+            }
+
+            animate() {
+                requestAnimationFrame(this.animate.bind(this));
+                if (this.isPaused && !this.isGameOver) { this.renderer.render(this.scene, this.camera); return; }
+                
+                // Check for active Kryptonite and update fog intensity
+                if(this.wave >= 3) {
+                    const kryptoniteCount = this.meteors.filter(m => m.userData.type === 'kryptonite').length;
+                    const wasKryptoniteActive = kryptoniteOverlay.style.opacity > 0;
+                    const isKryptoniteActive = kryptoniteCount > 0;
+                    
+                    const newOpacity = Math.min(0.75, kryptoniteCount * 0.25); // Cap at 75% opacity, 25% per meteor
+                    kryptoniteOverlay.style.opacity = newOpacity;
+
+                    if (isKryptoniteActive && !wasKryptoniteActive) {
+                        this.sound.kryptoniteHum.start();
+                        statusReportElement.classList.add('kryptonite-pulse', 'text-green-400');
+                        this.updateStatus("Kryptonite detected! Powers weakening!");
+                    } else if (!isKryptoniteActive && wasKryptoniteActive) {
+                        this.sound.kryptoniteHum.stop();
+                        statusReportElement.classList.remove('kryptonite-pulse', 'text-green-400');
+                    }
+                }
+
+                this.earth.rotation.y += 0.0005;
+                if(this.earthShield) { this.earthShield.rotation.y += 0.002; this.earthShield.rotation.x += 0.001; }
+
+                if (this.shakeIntensity > 0) {
+                    this.camera.position.x = (Math.random() - 0.5) * this.shakeIntensity;
+                    this.camera.position.y = (Math.random() - 0.5) * this.shakeIntensity;
+                    this.shakeIntensity -= 0.01;
+                } else { this.camera.position.x = 0; this.camera.position.y = 0; }
+
+                for (let i = this.meteors.length - 1; i >= 0; i--) {
+                    const m = this.meteors[i];
+                    m.rotation.x += m.userData.rotationSpeed.x;
+                    m.rotation.y += m.userData.rotationSpeed.y;
+                    m.rotation.z += m.userData.rotationSpeed.z;
+                    m.position.add(m.userData.velocity);
+                    m.userData.boundingSphere.center.copy(m.position);
+                    if (m.position.z < this.earth.position.z && m.position.distanceTo(this.earth.position) < this.earth.userData.radius + 0.2) {
+                        this.createExplosion(m.position, 0xffa500, 'small'); 
+                        this.scene.remove(m); 
+                        this.meteors.splice(i, 1); 
+                        this.updateHealth(10, m.userData.type);
+                    } else if (m.position.z > this.camera.position.z + 10) {
+                        this.scene.remove(m); this.meteors.splice(i, 1);
+                    }
+                }
+
+                for (let i = this.powerUps.length - 1; i >= 0; i--) {
+                    const p = this.powerUps[i];
+                    p.position.add(p.userData.velocity);
+                    p.userData.boundingSphere.center.copy(p.position);
+                    if (p.position.z > this.camera.position.z) { this.scene.remove(p); this.powerUps.splice(i, 1); }
+                }
+
+                for (let i = this.beams.length - 1; i >= 0; i--) {
+                    const beam = this.beams[i];
+                    beam.userData.life--;
+                    if (beam.userData.life <= 0) { this.scene.remove(beam); this.beams.splice(i, 1); continue; }
+                    
+                    for (let j = this.meteors.length - 1; j >= 0; j--) {
+                        const meteor = this.meteors[j];
+                        if (beam.userData.ray.intersectsSphere(meteor.userData.boundingSphere)) {
+                            const correctHit = (beam.userData.type === 'heat' && (meteor.userData.type === 'ice' || meteor.userData.type === 'kryptonite')) || (beam.userData.type === 'cold' && meteor.userData.type === 'lava');
+                            if (correctHit) {
+                                const meteorPosition = meteor.position.clone();
+                                this.createExplosion(meteorPosition, meteor.userData.type === 'ice' ? 0x00ffff : meteor.userData.type === 'lava' ? 0xff0000 : 0x00ff00, meteor.userData.size);
+                                this.onMeteorDestroyed(meteor);
+                                this.scene.remove(meteor); 
+                                this.meteors.splice(j, 1);
+                                
+                                if (beam.userData.bouncesLeft > 0) {
+                                    const nextTarget = this.findNextRicochetTarget(meteorPosition, meteor.id);
+                                    if (nextTarget) {
+                                        this.createChainLightning(meteorPosition, nextTarget.position);
+                                        beam.userData.ray.origin.copy(meteorPosition);
+                                        beam.userData.ray.direction.copy(nextTarget.position.clone().sub(meteorPosition).normalize());
+                                        beam.userData.bouncesLeft--;
+                                        continue;
+                                    }
+                                }
+
+                                if (!this.upgrades.piercing) beam.userData.life = 0;
+                            }
+                        }
+                    }
+
+                    for (let j = this.powerUps.length - 1; j >= 0; j--) {
+                        const powerUp = this.powerUps[j];
+                        if (beam.userData.ray.intersectsSphere(powerUp.userData.boundingSphere)) {
+                            const correctHit = (beam.userData.type === 'heat' && powerUp.userData.type === 'ice') || (beam.userData.type === 'cold' && powerUp.userData.type === 'lava');
+                            if (correctHit) {
+                                this.updateHealth(-this.upgrades.healthBonus.current);
+                                this.createExplosion(powerUp.position, 0x00ff00, 'small');
+                                this.sound.powerUp();
+                                this.scene.remove(powerUp); 
+                                this.powerUps.splice(j, 1);
+                                beam.userData.life = 0;
+                            }
+                        }
+                    }
+                }
+                
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.userData.life--; 
+                    p.position.add(p.userData.velocity); 
+                    p.material.opacity = p.userData.life / 60.0;
+                    p.scale.multiplyScalar(0.98);
+                    if (p.userData.life <= 0) { this.scene.remove(p); this.particles.splice(i, 1); }
+                }
+                
+                this.renderer.render(this.scene, this.camera);
+            }
+            
+            // --- Helper Methods ---
+            findNextRicochetTarget(fromPosition, excludeId) {
+                let closestMeteor = null;
+                let minDistance = 5;
+                this.meteors.forEach(m => {
+                    if (m.id !== excludeId) {
+                        const distance = fromPosition.distanceTo(m.position);
+                        if (distance < minDistance) {
+                            minDistance = distance;
+                            closestMeteor = m;
+                        }
+                    }
+                });
+                return closestMeteor;
+            }
+
+            async triggerRandomEvent() {
+                if (this.isGameOver || this.isPaused) return;
+
+                const prompt = `
+                    Generate a random, short-term event for a space shooter game. The result must be a single, concise line.
+                    Provide a JSON object with this schema:
+                    - name: Thematic event name (e.g., "Meteor Swarm").
+                    - description: A brief, player-facing description of 5 words or less.
+                    - effect: A machine-readable key from this list: 'meteor_swarm', 'kryptonite_shower', 'shield_modulation', 'power_boost'.
+                `;
+                const payload = {
+                    contents: [{ role: "user", parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                "name": { "type": "STRING" },
+                                "description": { "type": "STRING" },
+                                "effect": { "type": "STRING" }
+                            }
+                        }
+                    }
+                };
+
+                try {
+                    const apiKey = "";
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                    const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    const result = await response.json();
+                    if (!result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                        throw new Error("Invalid event response from API");
+                    }
+                    const event = JSON.parse(result.candidates[0].content.parts[0].text);
+                    
+                    eventText.textContent = `${event.name}: ${event.description}`;
+                    eventPanel.style.display = 'block';
+                    eventPanel.classList.add('event-in');
+
+                    setTimeout(() => {
+                        eventPanel.style.display = 'none';
+                        eventPanel.classList.remove('event-in');
+                    }, 5000);
+
+                    this.applyEventEffect(event.effect);
+
+                } catch (error) {
+                    console.error("Random event generation failed:", error);
+                }
+            }
+
+            applyEventEffect(effect) {
+                switch (effect) {
+                    case 'meteor_swarm':
+                        this.updateStatus("Incoming meteor swarm!");
+                        for (let i = 0; i < 5; i++) {
+                            setTimeout(() => this.createMeteor(null, 'large'), i * 200);
+                        }
+                        break;
+                    case 'kryptonite_shower':
+                        this.updateStatus("Warning! Kryptonite shower detected!");
+                        for (let i = 0; i < 3; i++) {
+                            setTimeout(() => this.createMeteor('kryptonite', 'large'), i * 500);
+                        }
+                        break;
+                    case 'shield_modulation':
+                        this.updateStatus("A temporary energy shield has formed!");
+                        this.upgrades.shieldCharges.current = Math.min(this.upgrades.shieldCharges.max, this.upgrades.shieldCharges.current + 1);
+                        this.addEarthShield();
+                        this.updateUpgradeUI();
+                        break;
+                    case 'power_boost':
+                         this.updateStatus("Solar winds are boosting your powers!");
+                         const originalDuration = this.upgrades.beamDuration.current;
+                         this.upgrades.beamDuration.current = Math.min(this.upgrades.beamDuration.max, originalDuration + 15);
+                         this.updateUpgradeUI();
+                         setTimeout(() => {
+                            this.upgrades.beamDuration.current = originalDuration;
+                            this.updateUpgradeUI();
+                            this.updateStatus("Power boost has faded.");
+                         }, 10000); // Boost lasts 10 seconds
+                        break;
+                }
+            }
+
+
+            createLighting() { 
+                this.scene.add(new THREE.AmbientLight(0xffffff, 0.5)); 
+                const d = new THREE.DirectionalLight(0xffffff, 1); 
+                d.position.set(5,3,5); 
+                this.scene.add(d); 
+            }
+            createStarfield() { 
+                const v=[]; 
+                for(let i=0;i<10000;i++){ v.push(THREE.MathUtils.randFloatSpread(2000),THREE.MathUtils.randFloatSpread(2000),THREE.MathUtils.randFloatSpread(2000)); } 
+                const g=new THREE.BufferGeometry(); 
+                g.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); 
+                this.scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:0.2}))); 
+            }
+            createEarth() {
+                const textureLoader = new THREE.TextureLoader();
+                const earthRadius = 1.25;
+                this.earth = new THREE.Mesh(
+                    new THREE.SphereGeometry(earthRadius, 64, 64),
+                    new THREE.MeshStandardMaterial({
+                        map: textureLoader.load('https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets/images/earthmap1k.jpg', undefined, undefined, (err) => console.log(err)),
+                        bumpMap: textureLoader.load('https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets/images/earthbump1k.jpg'),
+                        bumpScale: 0.02,
+                        specularMap: textureLoader.load('https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets/images/earthspec1k.jpg'),
+                    })
+                );
+                this.earth.userData.radius = earthRadius;
+                this.scene.add(this.earth);
+            }
+            createHero() {
+                const group = new THREE.Group();
+                const blueMat = new THREE.MeshStandardMaterial({ color: 0x00529B });
+                const redMat = new THREE.MeshStandardMaterial({ color: 0xDA291C });
+                const skinMat = new THREE.MeshStandardMaterial({ color: 0xFFCDB2 });
+                const yellowMat = new THREE.MeshStandardMaterial({ color: 0xF2D900 });
+
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 16), skinMat);
+                head.position.y = 0.25;
+                const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.1, 0.4, 8), blueMat);
+                const emblem = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), yellowMat);
+                emblem.position.z = 0.11;
+                emblem.position.y = 0.1;
+                const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.5), redMat);
+                cape.position.z = -0.08;
+                cape.position.y = -0.1;
+                cape.rotation.x = 0.2;
+
+                group.add(head, torso, emblem, cape);
+
+                group.position.set(0, -2.8, 6);
+                group.scale.set(1.5, 1.5, 1.5);
+                this.hero = group;
+                this.scene.add(this.hero);
+            }
+            createMeteor(forceType = null, size = 'large', position = null, initialVelocity = null) {
+                if (this.isGameOver || this.isPaused || (this.isWaveCompleting && !forceType)) return;
+                
+                const type = forceType || this.currentWaveConfig.meteorTypes[Math.floor(Math.random() * this.currentWaveConfig.meteorTypes.length)];
+                const radius = size === 'large' ? 0.5 : 0.2;
+                const geometry = new THREE.IcosahedronGeometry(radius, 1);
+                
+                // Deform vertices for a more rock-like appearance
+                const positionAttribute = geometry.getAttribute('position');
+                for (let i = 0; i < positionAttribute.count; i++) {
+                    const vertex = new THREE.Vector3().fromBufferAttribute(positionAttribute, i);
+                    const displacement = Math.random() * (size === 'large' ? 0.15 : 0.07);
+                    vertex.multiplyScalar(1 + displacement);
+                    positionAttribute.setXYZ(i, vertex.x, vertex.y, vertex.z);
+                }
+                geometry.computeVertexNormals();
+
+
+                const meteor = new THREE.Mesh(
+                    geometry,
+                    type === 'ice' ? new THREE.MeshStandardMaterial({ color: 0xadd8e6, roughness: 0.1, transparent: true, opacity: 0.9 }) : 
+                    type === 'lava' ? new THREE.MeshStandardMaterial({ color: 0xff4500, emissive: 0xcc3300 }) :
+                    new THREE.MeshStandardMaterial({ color: 0x33ff33, emissive: 0x11aa11, roughness: 0.8 })
+                );
+                meteor.userData.type = type;
+                meteor.userData.size = size;
+                meteor.userData.boundingSphere = new THREE.Sphere(meteor.position, radius * 1.5);
+                meteor.userData.rotationSpeed = new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.02,
+                    (Math.random() - 0.5) * 0.02,
+                    (Math.random() - 0.5) * 0.02
+                );
+                
+                if (position) {
+                    meteor.position.copy(position);
+                    const randomDirection = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, 0).normalize();
+                    meteor.userData.velocity = initialVelocity.clone().multiplyScalar(1.5).add(randomDirection.multiplyScalar(0.01));
+                } else {
+                    const angle = Math.random() * Math.PI * 2;
+                    const radiusX = 8 + Math.random() * 12; 
+                    const radiusY = 6 + Math.random() * 9; 
+                    const spawnX = Math.cos(angle) * radiusX;
+                    const spawnY = Math.sin(angle) * radiusY;
+                    meteor.position.set(spawnX, spawnY, -20 - (Math.random() * 10));
+
+                    const targetPosition = new THREE.Vector3((Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5, this.earth.position.z);
+                    meteor.userData.velocity = targetPosition.sub(meteor.position).normalize().multiplyScalar(0.03 + Math.random() * 0.03);
+                }
+
+                this.scene.add(meteor);
+                this.meteors.push(meteor);
+            }
+            createPowerUp() {
+                if (this.isGameOver || this.isPaused || Math.random() > this.currentWaveConfig.powerUpChance) return;
+                
+                const type = Math.random() > 0.5 ? 'ice' : 'lava';
+                const color = type === 'ice' ? 0x87cefa : 0xffa07a;
+
+                const powerUp = new THREE.Mesh(
+                    new THREE.TorusKnotGeometry(0.2, 0.05, 100, 16),
+                    new THREE.MeshStandardMaterial({ color: color, emissive: color, metalness: 0.5, roughness: 0.2 })
+                );
+                powerUp.userData.type = type;
+                powerUp.userData.boundingSphere = new THREE.Sphere(powerUp.position, 0.5);
+                powerUp.position.set((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 20, -15 - (Math.random() * 10));
+                const targetPosition = new THREE.Vector3((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5, this.camera.position.z);
+                powerUp.userData.velocity = targetPosition.sub(powerUp.position).normalize().multiplyScalar(0.02);
+                this.scene.add(powerUp);
+                this.powerUps.push(powerUp);
+            }
+            setupSound() { 
+                const sounds = {};
+                const masterBus = new Tone.Channel().toDestination();
+                const reverb = new Tone.Reverb(1.5).connect(masterBus);
+                const limiter = new Tone.Limiter(-6).connect(masterBus);
+
+
+                const playDisposableSound = (synth, note, duration, volume = 0) => {
+                    synth.volume.value = volume;
+                    synth.connect(limiter);
+                    synth.triggerAttackRelease(note, duration, Tone.now());
+                    setTimeout(() => synth.dispose(), Tone.Time(duration).toMilliseconds() + 500);
+                };
+
+                sounds.heat = () => {
+                    const heatSynth = new Tone.NoiseSynth({
+                        noise: { type: 'pink' },
+                        envelope: { attack: 0.001, decay: 0.1, sustain: 0 },
+                    });
+                    const filter = new Tone.AutoFilter("4n").start();
+                    heatSynth.connect(filter);
+                    filter.connect(limiter);
+                    heatSynth.triggerAttackRelease("8n");
+                     setTimeout(() => { heatSynth.dispose(); filter.dispose(); }, 500);
+                };
+
+                sounds.cold = () => {
+                    const coldSynth = new Tone.NoiseSynth({
+                        noise: { type: 'white' },
+                        envelope: { attack: 0.2, decay: 0.5, sustain: 0.1, release: 0.8 },
+                    }).connect(limiter);
+                    coldSynth.volume.value = -10;
+                    coldSynth.triggerAttackRelease("2n");
+                     setTimeout(() => coldSynth.dispose(), 1500);
+                };
+                sounds.impact = () => {
+                     const impactSynth = new Tone.MembraneSynth({
+                         pitchDecay: 0.01,
+                         octaves: 10,
+                         oscillator: { type: 'sine' },
+                         envelope: { attack: 0.001, decay: 0.5, sustain: 0.01, release: 1.4, attackCurve: 'exponential'}
+                     });
+                     playDisposableSound(impactSynth, 'C1', '8n', -3);
+                };
+                sounds.powerUp = () => {
+                    const powerUpSynth = new Tone.FMSynth({
+                        harmonicity: 3.01,
+                        modulationIndex: 14,
+                        envelope: { attack: 0.01, decay: 0.2, sustain: 0.3, release: 0.5 },
+                    });
+                    playDisposableSound(powerUpSynth, 'C6', '8n', -6);
+                };
+                sounds.shield = () => {
+                    const shieldSynth = new Tone.Synth({
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.5, sustain: 0.1, release: 0.2 }
+                    });
+                    playDisposableSound(shieldSynth, 'A4', '8n', -6);
+                };
+
+                sounds.explosion = () => {
+                    const explosionSynth = new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 8, envelope: { attack: 0.001, decay: 0.8, sustain: 0 } }).connect(reverb);
+                    const explosionNoise = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.005, decay: 0.3, sustain: 0 } }).connect(reverb);
+                    explosionSynth.volume.value = -3;
+                    explosionNoise.volume.value = -10;
+                    explosionSynth.triggerAttackRelease("A0", "2n", Tone.now());
+                    explosionNoise.triggerAttackRelease("1n", Tone.now());
+                    setTimeout(() => {
+                        explosionSynth.dispose();
+                        explosionNoise.dispose();
+                    }, 1500);
+                };
+                
+                const bgSynth = new Tone.AMSynth({ harmonicity: 1.5, detune: 0, oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.1, release: 0.1 }, modulation: { type: 'square' }, modulationEnvelope: { attack: 0.5, decay: 0, sustain: 1, release: 0.5 } }).connect(limiter);
+                bgSynth.volume.value = -25; 
+                sounds.bgMusic = new Tone.Sequence((time, note) => { bgSynth.triggerAttackRelease(note, "2n", time) }, ["C2", ["G2", "Bb2"], "F2", ["Eb2", "G2"]], "1n");
+
+                const kryptoniteSynth = new Tone.DuoSynth({
+                     vibratoAmount: 0.5,
+                     vibratoRate: 5,
+                     harmonicity: 1.5,
+                     voice0: { oscillator: { type: 'sine' }, envelope: { attack: 2, decay: 1, sustain: 0.8, release: 2 } },
+                     voice1: { oscillator: { type: 'sawtooth' }, envelope: { attack: 2, decay: 1, sustain: 0.8, release: 2 } }
+                }).toDestination();
+                kryptoniteSynth.volume.value = -20;
+                sounds.kryptoniteHum = new Tone.Loop(time => { kryptoniteSynth.triggerAttackRelease("F#2", "3n", time); }, "2n");
+
+                return sounds; 
+            }
+            
+            createBeam(type, targetVector){
+                const origin = this.hero.position.clone();
+                origin.y += 0.2; 
+                const direction = targetVector.clone().sub(origin).normalize();
+                const beamMaterial = new THREE.MeshBasicMaterial({color: type === 'heat' ? 0xff3333 : 0x33ffff, transparent: true, opacity: 0.9});
+                
+                const beamWidth = this.upgrades.beamWidth.current;
+                const beamGeometry = new THREE.CylinderGeometry(beamWidth, beamWidth, 50, 8);
+                
+                const beam = new THREE.Mesh(beamGeometry, beamMaterial);
+                beam.position.copy(origin).add(direction.clone().multiplyScalar(25));
+                beam.lookAt(origin.clone().add(direction.clone().multiplyScalar(100)));
+                beam.rotateX(Math.PI / 2);
+                
+                // Kryptonite weakens beam duration
+                const kryptoniteCount = this.meteors.filter(m => m.userData.type === 'kryptonite').length;
+                const beamLife = kryptoniteCount > 0 ? this.upgrades.beamDuration.current * 0.5 : this.upgrades.beamDuration.current;
+
+                beam.userData = {
+                    type: type, 
+                    life: beamLife, 
+                    ray: new THREE.Ray(origin, direction),
+                    bouncesLeft: this.upgrades.ricochet.current
+                };
+                this.scene.add(beam);
+                this.beams.push(beam);
+                if (type === 'heat') { this.sound.heat(); } else { this.sound.cold(); }
+            }
+
+            createChainLightning(start, end) {
+                const points = [start, end];
+                const tubeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 2, 0.02, 8, false);
+                const mat = new THREE.MeshBasicMaterial({ color: 0xffff00, transparent: true });
+                const tube = new THREE.Mesh(tubeGeo, mat);
+                this.scene.add(tube);
+                let opacity = 1;
+                const fadeInterval = setInterval(() => {
+                    opacity -= 0.1;
+                    mat.opacity = opacity;
+                    if (opacity <= 0) {
+                        clearInterval(fadeInterval);
+                        this.scene.remove(tube);
+                    }
+                }, 30);
+            }
+
+            createExplosion(position, color, size){
+                this.shakeIntensity = size === 'large' ? 0.1 : 0.05;
+                const particleCount = size === 'large' ? 100 : 40;
+
+                for(let i = 0; i < particleCount; i++){
+                    const particle = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), new THREE.MeshBasicMaterial({color: color, transparent: true}));
+                    particle.position.copy(position);
+                    particle.userData = {
+                        velocity: new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize().multiplyScalar(Math.random() * .25),
+                        life: 40 + Math.random() * 20
+                    };
+                    this.particles.push(particle);
+                    this.scene.add(particle);
+                }
+
+                for(let i = 0; i < 20; i++){
+                    const flashParticle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true}));
+                    flashParticle.position.copy(position);
+                    flashParticle.userData = {
+                        velocity: new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize().multiplyScalar(Math.random() * .1),
+                        life: 10 + Math.random() * 10
+                    };
+                    this.particles.push(flashParticle);
+                    this.scene.add(flashParticle);
+                }
+
+
+                this.sound.explosion();
+            }
+        }
+
+        // --- Firebase Leaderboard Functions ---
+        async function saveScore(name, score) {
+            if (!db || !auth.currentUser) return;
+            try {
+                await addDoc(collection(db, `artifacts/${appId}/public/data/leaderboard`), {
+                    name: name,
+                    score: score,
+                    createdAt: new Date()
+                });
+            } catch (e) {
+                console.error("Error adding document: ", e);
+            }
+        }
+
+        function fetchLeaderboard() {
+            if (!db) return;
+            leaderboardSpinner.style.display = 'block';
+            const q = query(collection(db, `artifacts/${appId}/public/data/leaderboard`), orderBy("score", "desc"), limit(10));
+            
+            onSnapshot(q, (querySnapshot) => {
+                const scores = [];
+                querySnapshot.forEach((doc) => {
+                    scores.push(doc.data());
+                });
+                
+                // Client-side sort just in case
+                scores.sort((a, b) => b.score - a.score);
+
+                leaderboardList.innerHTML = '';
+                scores.forEach(entry => {
+                    const li = document.createElement('li');
+                    li.className = 'flex justify-between p-2 rounded-md hover:bg-gray-700';
+                    li.innerHTML = `<span>${entry.name}</span><span class="font-bold text-yellow-400">${entry.score}</span>`;
+                    leaderboardList.appendChild(li);
+                });
+                leaderboardSpinner.style.display = 'none';
+            }, (error) => {
+                console.error("Error fetching leaderboard: ", error);
+                leaderboardSpinner.style.display = 'none';
+                leaderboardList.innerHTML = '<li>Error loading scores.</li>';
+            });
+        }
+        
+        
+        // --- Global Initialization ---
+        window.onload = async function() {
+             if (auth) {
+                 try {
+                     if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                         await signInWithCustomToken(auth, __initial_auth_token);
+                     } else {
+                         await signInAnonymously(auth);
+                     }
+                 } catch (error) {
+                     console.error("Authentication failed:", error);
+                 }
+                 onAuthStateChanged(auth, (user) => {
+                     if (user) {
+                         console.log("Authenticated anonymously with UID:", user.uid);
+                         fetchLeaderboard();
+                         const game = new MeteorDefenseGame();
+                         game.init();
+                     }
+                 });
+             } else {
+                  const game = new MeteorDefenseGame();
+                  game.init();
+             }
+        };
+
+    </script>
+</body>
+</html>
